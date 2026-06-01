@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp群专属投票</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .vote-container {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+        .vote-title {
+            text-align: center;
+            color: #128c7e;
+            margin-bottom: 25px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .option-item:hover {
+            border-color: #25d366;
+            background-color: #f0f9f4;
+        }
+        .option-item.selected {
+            border-color: #25d366;
+            background-color: #e7f7ef;
+        }
+        .option-radio {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #999;
+            margin-right: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .option-item.selected .option-radio {
+            border-color: #25d366;
+        }
+        .option-item.selected .option-radio::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background-color: #25d366;
+            border-radius: 50%;
+        }
+        .option-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+        }
+        .vote-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background-color: #25d366;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .vote-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .vote-result {
+            margin-top: 20px;
+            display: none;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .result-bar {
+            height: 8px;
+            background-color: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .result-bar-fill {
+            height: 100%;
+            background-color: #25d366;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .total-votes {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="vote-container">
+        <div class="vote-title">WhatsApp群活动投票</div>
+        <div class="vote-options">
+            <div class="option-item" data-option="1">
+                <div class="option-radio"></div>
+                <div class="option-text">选项1：看图猜物</div>
+            </div>
+            <div class="option-item" data-option="2">
+                <div class="option-radio"></div>
+                <div class="option-text">选项2：猜歌名</div>
+            </div>
+            <div class="option-item" data-option="3">
+                <div class="option-radio"></div>
+                <div class="option-text">选项3：数字炸弹</div>
+            </div>
+            <div class="option-item" data-option="4">
+                <div class="option-radio"></div>
+                <div class="option-text">选项4：接龙故事</div>
+            </div>
+        </div>
+        <button class="vote-btn" id="voteBtn" disabled>提交投票</button>
+        
+        <div class="vote-result" id="voteResult">
+            <h3 style="text-align: center; margin-bottom: 15px; color: #128c7e;">投票结果</h3>
+            <div class="result-item">
+                <div>选项1：看图猜物</div>
+                <div id="count1">0票</div>
+            </div>
+            <div class="result-bar">
+                <div class="result-bar-fill" id="bar1" style="width: 0%"></div>
+            </div>
+            
+            <div class="result-item">
+                <div>选项2：猜歌名</div>
+                <div id="count2">0票</div>
+            </div>
+            <div class="result-bar">
+                <div class="result-bar-fill" id="bar2" style="width: 0%"></div>
+            </div>
+            
+            <div class="result-item">
+                <div>选项3：数字炸弹</div>
+                <div id="count3">0票</div>
+            </div>
+            <div class="result-bar">
+                <div class="result-bar-fill" id="bar3" style="width: 0%"></div>
+            </div>
+            
+            <div class="result-item">
+                <div>选项4：接龙故事</div>
+                <div id="count4">0票</div>
+            </div>
+            <div class="result-bar">
+                <div class="result-bar-fill" id="bar4" style="width: 0%"></div>
+            </div>
+            
+            <div class="total-votes" id="totalVotes">总票数：0</div>
+        </div>
+    </div>
+
+    <script>
+        // 投票数据（用localStorage存储，刷新页面也不会丢）
+        let voteData = JSON.parse(localStorage.getItem('whatsappVoteData')) || {
+            1: 0,
+            2: 0,
+            3: 0,
+            4: 0
+        };
+        let userVote = localStorage.getItem('userVote'); // 记录用户是否投过票
+
+        const optionItems = document.querySelectorAll('.option-item');
+        const voteBtn = document.getElementById('voteBtn');
+        const voteResult = document.getElementById('voteResult');
+
+        // 选项点击事件
+        optionItems.forEach(item => {
+            item.addEventListener('click', () => {
+                // 清除所有选中状态
+                optionItems.forEach(i => i.classList.remove('selected'));
+                // 选中当前选项
+                item.classList.add('selected');
+                // 启用提交按钮
+                voteBtn.disabled = false;
+            });
+        });
+
+        // 提交投票事件
+        voteBtn.addEventListener('click', () => {
+            if (userVote) {
+                alert('你已经投过票啦！');
+                return;
+            }
+
+            const selectedOption = document.querySelector('.option-item.selected');
+            if (!selectedOption) return;
+
+            const optionId = selectedOption.dataset.option;
+            voteData[optionId]++;
+            localStorage.setItem('whatsappVoteData', JSON.stringify(voteData));
+            localStorage.setItem('userVote', optionId);
+            userVote = optionId;
+
+            // 显示结果
+            showVoteResult();
+            voteBtn.disabled = true;
+            voteBtn.textContent = '投票成功！';
+        });
+
+        // 显示投票结果
+        function showVoteResult() {
+            const total = Object.values(voteData).reduce((a, b) => a + b, 0);
+            voteResult.style.display = 'block';
+            document.getElementById('totalVotes').textContent = `总票数：${total}`;
+
+            for (let i = 1; i <= 4; i++) {
+                const count = voteData[i];
+                const percent = total > 0 ? (count / total * 100).toFixed(1) : 0;
+                document.getElementById(`count${i}`).textContent = `${count}票`;
+                document.getElementById(`bar${i}`).style.width = `${percent}%`;
+            }
+        }
+
+        // 如果用户已经投过票，直接显示结果
+        if (userVote) {
+            showVoteResult();
+            voteBtn.disabled = true;
+            voteBtn.textContent = '你已投过票';
+            // 标记用户之前选的选项
+            document.querySelector(`[data-option="${userVote}"]`).classList.add('selected');
+        }
+    </script>
+</body>
+</html>
+
